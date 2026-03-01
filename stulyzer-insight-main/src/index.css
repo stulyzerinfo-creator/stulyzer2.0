@@ -1,0 +1,163 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 210 25% 97%;
+    --foreground: 220 25% 10%;
+    --card: 0 0% 100%;
+    --card-foreground: 220 25% 10%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 25% 10%;
+    --primary: 190 80% 42%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 210 20% 93%;
+    --secondary-foreground: 220 20% 20%;
+    --muted: 210 15% 92%;
+    --muted-foreground: 215 15% 45%;
+    --accent: 200 85% 48%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 214 20% 88%;
+    --input: 214 20% 90%;
+    --ring: 190 80% 42%;
+    --radius: 0.75rem;
+
+    --risk-low: 142 71% 45%;
+    --risk-medium: 38 92% 50%;
+    --risk-high: 0 72% 51%;
+    --glow: 190 80% 42%;
+
+    --sidebar-background: 210 25% 97%;
+    --sidebar-foreground: 220 25% 10%;
+    --sidebar-primary: 190 80% 42%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 210 20% 93%;
+    --sidebar-accent-foreground: 220 20% 20%;
+    --sidebar-border: 214 20% 88%;
+    --sidebar-ring: 190 80% 42%;
+  }
+
+  .dark {
+    --background: 222 25% 7%;
+    --foreground: 210 20% 95%;
+    --card: 222 20% 11%;
+    --card-foreground: 210 20% 95%;
+    --popover: 222 20% 11%;
+    --popover-foreground: 210 20% 95%;
+    --primary: 190 85% 48%;
+    --primary-foreground: 222 25% 7%;
+    --secondary: 220 18% 16%;
+    --secondary-foreground: 210 20% 90%;
+    --muted: 220 15% 14%;
+    --muted-foreground: 215 15% 55%;
+    --accent: 200 90% 52%;
+    --accent-foreground: 222 25% 7%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 220 15% 18%;
+    --input: 220 15% 15%;
+    --ring: 190 85% 48%;
+
+    --risk-low: 142 71% 45%;
+    --risk-medium: 38 92% 50%;
+    --risk-high: 0 72% 51%;
+    --glow: 190 85% 48%;
+
+    --sidebar-background: 222 25% 7%;
+    --sidebar-foreground: 210 20% 95%;
+    --sidebar-primary: 190 85% 48%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 220 18% 16%;
+    --sidebar-accent-foreground: 210 20% 90%;
+    --sidebar-border: 220 15% 18%;
+    --sidebar-ring: 190 85% 48%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+  html, body {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+  body {
+    @apply bg-background text-foreground font-body antialiased;
+  }
+  #root {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+  img, svg, video, canvas {
+    max-width: 100%;
+    height: auto;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-heading;
+  }
+}
+
+@layer utilities {
+  .glow-card {
+    box-shadow: 0 0 20px -5px hsl(var(--glow) / 0.15);
+  }
+  .glow-card:hover {
+    box-shadow: 0 0 30px -5px hsl(var(--glow) / 0.25);
+  }
+  .risk-glow-low {
+    box-shadow: 0 0 20px -5px hsl(var(--risk-low) / 0.3);
+  }
+  .risk-glow-medium {
+    box-shadow: 0 0 20px -5px hsl(var(--risk-medium) / 0.3);
+  }
+  .risk-glow-high {
+    box-shadow: 0 0 20px -5px hsl(var(--risk-high) / 0.3);
+  }
+  .gradient-primary {
+    background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--accent)));
+  }
+  .text-gradient {
+    background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--accent)));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 20px -5px hsl(var(--glow) / 0.2); }
+  50% { box-shadow: 0 0 30px -5px hsl(var(--glow) / 0.4); }
+}
+
+@keyframes meter-fill {
+  from { stroke-dashoffset: 283; }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.5s ease-out forwards;
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 3s ease-in-out infinite;
+}
