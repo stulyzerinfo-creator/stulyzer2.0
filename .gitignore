@@ -1,0 +1,21 @@
+# IDE
+.idea/
+
+# Also ignore IDE settings inside nested app folder
+stulyzer-insight-main/.idea/
+
+# Gradle
+**/.gradle/
+**/build/
+android/gradle/gradle-daemon-jvm.properties
+
+# Gradle (nested)
+stulyzer-insight-main/android/gradle/gradle-daemon-jvm.properties
+
+# Android outputs
+*.apk
+*.aab
+
+# Node
+**/node_modules/
+**/dist/

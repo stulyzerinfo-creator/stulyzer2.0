@@ -2,7 +2,6 @@ import React, { useState, useCallback } from 'react';
 import * as XLSX from 'xlsx';
 import Navbar from '@/components/Navbar';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -12,7 +11,7 @@ import {
 import {
   parseExcelRow, generateStudentEmail, generateStudentPassword,
   generateCredentialsCsv, downloadCsv, validateExcelHeaders,
-  findDuplicateRegNumbers, REQUIRED_COLUMNS, SAMPLE_DATA,
+  findDuplicateRegNumbers, REQUIRED_COLUMNS, SAMPLE_DATA, downloadBlob,
 } from '@/utils/studentUtils';
 import { generateBatchSecretCodes } from '@/utils/secretCodeUtils';
 import { predictStudent } from '@/ml/predictor';
@@ -24,7 +23,6 @@ import { useNavigate } from 'react-router-dom';
 const StaffUpload: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [collegeName, setCollegeName] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [processing, setProcessing] = useState(false);
   const [progress, setProgress] = useState({ current: 0, total: 0 });
@@ -40,21 +38,11 @@ const StaffUpload: React.FC = () => {
     XLSX.utils.book_append_sheet(wb, ws, 'Students');
     const data = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
     const blob = new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'stulyzer_sample_format.xlsx';
-    a.click();
-    URL.revokeObjectURL(url);
+    void downloadBlob(blob, 'stulyzer_sample_format.xlsx');
   };
 
   const handleUpload = useCallback(async () => {
     if (!file) return;
-    if (!collegeName.trim()) {
-      setErrors(['College Name is required for password generation.']);
-      setStatus('error');
-      return;
-    }
 
     setProcessing(true);
     setStatus('processing');
@@ -98,7 +86,7 @@ const StaffUpload: React.FC = () => {
 
       const processed: StudentData[] = [];
       const creds: typeof credentials = [];
-      const password = generateStudentPassword(collegeName.trim());
+      const password = generateStudentPassword();
 
       for (let i = 0; i < totalRows; i++) {
         const studentData = parseExcelRow(rows[i]);
@@ -146,7 +134,7 @@ const StaffUpload: React.FC = () => {
     } finally {
       setProcessing(false);
     }
-  }, [file, collegeName, user]);
+  }, [file, user]);
 
   const handleDownloadCredentials = () => {
     const csv = generateCredentialsCsv(credentials.map(c => ({
@@ -170,12 +158,7 @@ const StaffUpload: React.FC = () => {
     XLSX.utils.book_append_sheet(wb, ws, 'Secret Codes');
     const data = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
     const blob = new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'student_secret_codes.xlsx';
-    a.click();
-    URL.revokeObjectURL(url);
+    void downloadBlob(blob, 'student_secret_codes.xlsx');
   };
 
   const handleAnalyze = () => {
@@ -261,25 +244,6 @@ const StaffUpload: React.FC = () => {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-5">
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium">
-                Enter College Name <span className="text-destructive">*</span>
-                <span className="ml-1 text-xs text-muted-foreground">(Used for Password Generation)</span>
-              </label>
-              <Input
-                placeholder="e.g. RRASE"
-                value={collegeName}
-                onChange={e => setCollegeName(e.target.value)}
-                disabled={processing}
-                className="w-full max-w-sm"
-              />
-              {collegeName.trim() && (
-                <p className="text-xs text-muted-foreground">
-                  Generated password preview: <span className="font-mono font-medium text-primary">{collegeName.trim()}@123</span>
-                </p>
-              )}
-            </div>
-
             {status === 'idle' && (
               <div className="space-y-3">
                 <label className="flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-dashed border-border p-8 transition-colors hover:border-primary hover:bg-primary/5">
@@ -299,13 +263,16 @@ const StaffUpload: React.FC = () => {
                 {file && (
                   <Button
                     onClick={handleUpload}
-                    disabled={!collegeName.trim()}
                     className="w-full gap-2"
                   >
                     <Upload className="h-4 w-4" />
                     Upload & Process Students
                   </Button>
                 )}
+
+                <Button variant="outline" onClick={resetUpload} className="w-full">
+                  Clear Data
+                </Button>
               </div>
             )}
 

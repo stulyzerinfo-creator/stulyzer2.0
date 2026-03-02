@@ -1,7 +1,6 @@
 import { initializeApp, getApps } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
-import { getAnalytics } from 'firebase/analytics';
 
 const firebaseConfig = {
   apiKey: "AIzaSyAdY4qXpFK5p-8MvvSRtxXAW-QR7sC_rbo",
@@ -18,15 +17,20 @@ export const isFirebaseConfigured = (): boolean => {
 };
 
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApps()[0];
+
 export const auth = getAuth(app);
 export const db = getFirestore(app);
-export let analytics: ReturnType<typeof getAnalytics> | null = null;
+export let analytics: unknown | null = null;
 if (typeof window !== 'undefined') {
-  try {
-    analytics = getAnalytics(app);
-  } catch {
-    analytics = null;
-  }
+  (async () => {
+    try {
+      const { getAnalytics } = await import('firebase/analytics');
+      analytics = getAnalytics(app);
+    } catch {
+      analytics = null;
+    }
+  })();
 }
+
 export { firebaseConfig };
 export default app;

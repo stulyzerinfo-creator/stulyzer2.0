@@ -40,6 +40,23 @@ const StaffDashboard: React.FC = () => {
     }
   }, [demoMode]);
 
+  const handleClearDashboardData = () => {
+    if (demoMode) {
+      setSearch('');
+      setDeptFilter('all');
+      setRiskFilter('all');
+      toast({ title: 'Cleared', description: 'Filters cleared (Demo Mode data kept).' });
+      return;
+    }
+
+    sessionStorage.removeItem('stulyzer_processed_students');
+    setStudents([]);
+    setSearch('');
+    setDeptFilter('all');
+    setRiskFilter('all');
+    toast({ title: 'Cleared', description: 'Uploaded session data has been cleared.' });
+  };
+
   const departments = useMemo(() => [...new Set(students.map(s => s.department))], [students]);
 
   const filtered = useMemo(() => {
@@ -152,6 +169,13 @@ const StaffDashboard: React.FC = () => {
             <h1 className="truncate text-2xl font-bold">Staff Dashboard</h1>
             <p className="text-sm text-muted-foreground">Academic Risk Intelligence Overview</p>
           </div>
+
+          <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={handleClearDashboardData} className="gap-2">
+              <X className="h-4 w-4" />
+              Clear
+            </Button>
+          </div>
         </div>
 
         {/* Stats */}
@@ -206,7 +230,7 @@ const StaffDashboard: React.FC = () => {
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                       <XAxis dataKey="grade" stroke="hsl(var(--muted-foreground))" fontSize={12} />
                       <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
-                      <Tooltip contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 8 }} />
+                      <Tooltip contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 8, color: 'hsl(var(--foreground))' }} labelStyle={{ color: 'hsl(var(--foreground))' }} itemStyle={{ color: 'hsl(var(--foreground))' }} />
                       <Bar dataKey="count" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
@@ -214,11 +238,11 @@ const StaffDashboard: React.FC = () => {
                 <div>
                   <p className="mb-2 text-sm font-medium text-muted-foreground">Risk Distribution</p>
                   <ResponsiveContainer width="100%" height={200}>
-                    <PieChart>
-                      <Pie data={riskData} cx="50%" cy="50%" innerRadius={50} outerRadius={80} dataKey="value" label={({ name, value }) => `${name}: ${value}`}>
+                    <PieChart margin={{ top: 10, right: 28, bottom: 10, left: 28 }}>
+                      <Pie data={riskData} cx="55%" cy="50%" innerRadius={48} outerRadius={72} dataKey="value" label={({ name, value }) => `${name}: ${value}`}>
                         {riskData.map((_, i) => <Cell key={i} fill={RISK_COLORS[i]} />)}
                       </Pie>
-                      <Tooltip contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 8 }} />
+                      <Tooltip contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 8, color: 'hsl(var(--foreground))' }} labelStyle={{ color: 'hsl(var(--foreground))' }} itemStyle={{ color: 'hsl(var(--foreground))' }} />
                     </PieChart>
                   </ResponsiveContainer>
                 </div>

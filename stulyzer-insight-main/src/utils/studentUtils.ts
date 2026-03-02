@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import type { StudentData } from '@/types/student';
 
 export function generateStudentEmail(registerNumber: string): string {
@@ -8,27 +9,28 @@ export function generateStudentPassword(collegeName: string = 'College'): string
   return `${collegeName}@123`;
 }
 
-export function parseExcelRow(row: any): Omit<StudentData, 'prediction'> {
+export function parseExcelRow(row: unknown): Omit<StudentData, 'prediction'> {
+  const r = (row ?? {}) as Record<string, unknown>;
   return {
-    name: String(row.Name || '').trim(),
-    registerNumber: String(row.RegisterNumber || '').trim(),
-    department: String(row.Department || '').trim(),
-    year: Number(row.Year) || 1,
-    semester: Number(row.Semester) || 1,
+    name: String(r['Name'] || '').trim(),
+    registerNumber: String(r['RegisterNumber'] || '').trim(),
+    department: String(r['Department'] || '').trim(),
+    year: Number(r['Year']) || 1,
+    semester: Number(r['Semester']) || 1,
     subjects: {
-      sub1: Number(row.Sub1) || 0,
-      sub2: Number(row.Sub2) || 0,
-      sub3: Number(row.Sub3) || 0,
-      sub4: Number(row.Sub4) || 0,
-      sub5: Number(row.Sub5) || 0,
+      sub1: Number(r['Sub1']) || 0,
+      sub2: Number(r['Sub2']) || 0,
+      sub3: Number(r['Sub3']) || 0,
+      sub4: Number(r['Sub4']) || 0,
+      sub5: Number(r['Sub5']) || 0,
     },
-    attendance: Number(row.Attendance) || 0,
+    attendance: Number(r['Attendance']) || 0,
     activities: {
-      symposium: Number(row.Symposium) || 0,
-      cultural: Number(row.Cultural) || 0,
-      sports: Number(row.Sports) || 0,
-      workshop: Number(row.Workshop) || 0,
-      achievements: Number(row.Achievements) || 0,
+      symposium: Number(r['Symposium']) || 0,
+      cultural: Number(r['Cultural']) || 0,
+      sports: Number(r['Sports']) || 0,
+      workshop: Number(r['Workshop']) || 0,
+      achievements: Number(r['Achievements']) || 0,
     },
   };
 }
@@ -37,6 +39,58 @@ export function generateCredentialsCsv(students: { name: string; registerNumber:
   const header = 'Name,RegisterNumber,GeneratedEmail,GeneratedPassword';
   const rows = students.map(s => `${s.name},${s.registerNumber},${s.email},${s.password}`);
   return [header, ...rows].join('\n');
+}
+
+async function blobToBase64(blob: Blob): Promise<string> {
+  return await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Failed to read file data'));
+    reader.onload = () => {
+      const res = String(reader.result || '');
+      const commaIdx = res.indexOf(',');
+      resolve(commaIdx >= 0 ? res.slice(commaIdx + 1) : res);
+    };
+    reader.readAsDataURL(blob);
+  });
+}
+
+export async function downloadBlob(blob: Blob, filename: string): Promise<void> {
+  // Native (Capacitor Android/iOS): save to filesystem
+  if (Capacitor.isNativePlatform()) {
+    try {
+      const { Filesystem, Directory } = await import('@capacitor/filesystem');
+      await Filesystem.requestPermissions();
+
+      const base64 = await blobToBase64(blob);
+
+      // Android: attempt to write into public Downloads folder
+      // iOS: Directory.ExternalStorage is not supported; it will fall back to Documents.
+      const isAndroid = Capacitor.getPlatform() === 'android';
+      const directory = isAndroid ? Directory.ExternalStorage : Directory.Documents;
+      const path = isAndroid ? `Download/${filename}` : filename;
+
+      await Filesystem.writeFile({
+        path,
+        data: base64,
+        directory,
+        recursive: true,
+      });
+      return;
+    } catch {
+      // If the plugin isn't installed or write fails, fall back to web download.
+    }
+  }
+
+  // Web: download via anchor
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.rel = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export const REQUIRED_COLUMNS = [
@@ -55,19 +109,20 @@ export function validateExcelHeaders(headers: string[]): { valid: boolean; missi
   return { valid: missing.length === 0, missing };
 }
 
-export function findDuplicateRegNumbers(rows: any[]): string[] {
+export function findDuplicateRegNumbers(rows: unknown[]): string[] {
   const seen = new Set<string>();
   const dupes: string[] = [];
   for (const row of rows) {
-    const reg = String(row.RegisterNumber || '').trim();
+    const r = (row ?? {}) as Record<string, unknown>;
+    const reg = String(r['RegisterNumber'] || '').trim();
     if (seen.has(reg)) dupes.push(reg);
     else seen.add(reg);
   }
   return dupes;
 }
 
-export function generateSampleExcel(): Uint8Array {
-  const XLSX = require('xlsx');
+export async function generateSampleExcel(): Promise<Uint8Array> {
+  const XLSX = await import('xlsx');
   const ws = XLSX.utils.json_to_sheet(SAMPLE_DATA);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Students');
@@ -76,12 +131,7 @@ export function generateSampleExcel(): Uint8Array {
 
 export function downloadCsv(csv: string, filename: string) {
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
+  void downloadBlob(blob, filename);
 }
 
 // Mock data for demo mode

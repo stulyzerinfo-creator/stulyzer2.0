@@ -1,7 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { isFirebaseConfigured, auth, db } from '@/firebase/config';
-import { onAuthStateChanged } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
 import type { UserProfile } from '@/types/student';
 
 interface AuthContextType {
@@ -38,34 +36,53 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
 
-    const unsub = onAuthStateChanged(auth, async (firebaseUser: any) => {
-      if (firebaseUser) {
-        try {
-          const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
-          const data = userDoc.exists() ? userDoc.data() : {};
-          setUser({
-            uid: firebaseUser.uid,
-            email: firebaseUser.email || '',
-            role: data.role || 'student',
-            displayName: data.displayName || firebaseUser.email,
-            collegeName: data.collegeName,
-            staffName: data.staffName,
-            linkedStudentId: data.linkedStudentId,
-          });
-        } catch {
-          setUser({
-            uid: firebaseUser.uid,
-            email: firebaseUser.email || '',
-            role: 'student',
-          });
-        }
-      } else {
-        setUser(null);
-      }
-      setLoading(false);
-    });
+    let unsub: (() => void) | null = null;
+    let cancelled = false;
 
-    return () => unsub();
+    const setup = async () => {
+      try {
+        const { onAuthStateChanged } = await import('firebase/auth');
+        const { doc, getDoc } = await import('firebase/firestore');
+
+        if (cancelled) return;
+        unsub = onAuthStateChanged(auth, async (firebaseUser: unknown) => {
+          const fu = firebaseUser as { uid: string; email?: string | null } | null;
+          if (fu?.uid) {
+            try {
+              const userDoc = await getDoc(doc(db, 'users', fu.uid));
+              const data = userDoc.exists() ? userDoc.data() : {};
+              setUser({
+                uid: fu.uid,
+                email: fu.email || '',
+                role: data.role || 'student',
+                displayName: data.displayName || fu.email,
+                collegeName: data.collegeName,
+                staffName: data.staffName,
+                linkedStudentId: data.linkedStudentId,
+              });
+            } catch {
+              setUser({
+                uid: fu.uid,
+                email: fu.email || '',
+                role: 'student',
+              });
+            }
+          } else {
+            setUser(null);
+          }
+          setLoading(false);
+        });
+      } catch {
+        setLoading(false);
+      }
+    };
+
+    void setup();
+
+    return () => {
+      cancelled = true;
+      unsub?.();
+    };
   }, []);
 
   const login = useCallback(async (email: string, password: string, role: 'staff' | 'student') => {
